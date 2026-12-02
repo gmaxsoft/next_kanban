@@ -426,8 +426,18 @@ export function TicketsDataTable({
     if (!over || active.id === over.id) {
       return;
     }
+
+    // Reorder in the currently visible sort order (default = last activity),
+    // then clear sorting so the new manual listOrder is what the table shows.
+    const sortedRows = table
+      .getSortedRowModel()
+      .rows.map((row) => row.original);
+    const nextSorted = reorderRowsById(sortedRows, active.id, over.id);
+    const nextSortedIds = new Set(nextSorted.map((row) => row.id));
+    const hiddenRows = rows.filter((row) => !nextSortedIds.has(row.id));
+    const next = [...nextSorted, ...hiddenRows];
+
     setSorting([]);
-    const next = reorderRowsById(rows, active.id, over.id);
     setRows(next);
     const orderedIds = next.map((row) => row.id);
     startTransition(() => {

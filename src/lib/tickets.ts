@@ -290,8 +290,9 @@ export async function listTickets(
     skip: meta.skip,
     take: meta.take,
     orderBy: [
-      { lastMessageAt: "desc" },
+      // Manual DnD order wins when client sorting is cleared.
       { listOrder: "asc" },
+      { lastMessageAt: "desc" },
       { createdAt: "desc" },
     ],
     include: {
