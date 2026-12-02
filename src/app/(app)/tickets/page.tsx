@@ -69,6 +69,8 @@ export default async function TicketsPage() {
       assigneeName,
       teamName,
       createdAt: ticket.createdAt,
+      lastMessageAt: ticket.lastMessageAt,
+      closedAt: ticket.closedAt,
       searchText: [
         ticket.displayId,
         ticket.subject,

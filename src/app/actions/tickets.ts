@@ -29,6 +29,7 @@ import {
   ticketPriorityLabel,
   ticketStatusLabel,
 } from "@/lib/ticket-labels";
+import { ticketClosedAtPatch } from "@/lib/ticket-status";
 import {
   buildPeopleChangeHistoryNote,
   missingTeamMemberIds,
@@ -220,6 +221,7 @@ export async function updateTicketStatus(
 
   const statusLabel = ticketStatusLabel(status.data);
   const displayId = formatTicketId(ticket.number);
+  const now = new Date();
 
   await prisma.ticket.update({
     where: { id: ticketId },
@@ -227,6 +229,8 @@ export async function updateTicketStatus(
       status: status.data,
       // Manual change locks status against inbound/auto transitions.
       statusLocked: true,
+      lastMessageAt: now,
+      ...ticketClosedAtPatch(ticket.status, status.data, now),
     },
   });
 
@@ -593,13 +597,19 @@ export async function addTicketInternalNote(
     ticket.status === "CLOSED" ||
     ticket.status === "ON_HOLD" ||
     ticket.status === "PENDING_VERIFICATION";
+  const clearClosedAt =
+    ticket.status === "RESOLVED" || ticket.status === "CLOSED";
 
   await prisma.ticket.update({
     where: { id: ticketId },
     data: {
       lastMessageAt: new Date(),
       ...(reopenToInProgress
-        ? { status: "IN_PROGRESS" as const, statusLocked: false }
+        ? {
+            status: "IN_PROGRESS" as const,
+            statusLocked: false,
+            ...(clearClosedAt ? { closedAt: null } : {}),
+          }
         : {}),
     },
   });
@@ -1001,6 +1011,7 @@ export async function replyToTicket(
       lastMessageAt: new Date(),
       status: "IN_PROGRESS",
       statusLocked: false,
+      closedAt: null,
     },
   });
 
@@ -1287,6 +1298,7 @@ export async function mergeTickets(input: {
       });
     }
 
+    const mergeClosedAt = new Date();
     for (const source of sources) {
       await tx.ticket.update({
         where: { id: source.id },
@@ -1294,6 +1306,8 @@ export async function mergeTickets(input: {
           mergedIntoId: primaryTicketId,
           status: "RESOLVED",
           taskId: null,
+          lastMessageAt: mergeClosedAt,
+          ...ticketClosedAtPatch(source.status, "RESOLVED", mergeClosedAt),
         },
       });
     }

@@ -410,7 +410,14 @@ export async function processIncomingEmail(
             ticket.status === "CLOSED" ||
             ticket.status === "ON_HOLD" ||
             ticket.status === "PENDING_VERIFICATION"
-              ? { status: "IN_PROGRESS" as const, statusLocked: false }
+              ? {
+                  status: "IN_PROGRESS" as const,
+                  statusLocked: false,
+                  ...(ticket.status === "RESOLVED" ||
+                  ticket.status === "CLOSED"
+                    ? { closedAt: null }
+                    : {}),
+                }
               : {}),
           },
         }),

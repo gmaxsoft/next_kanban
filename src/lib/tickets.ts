@@ -102,6 +102,7 @@ export type TicketListItem = {
   assigneeName: string | null;
   createdAt: string;
   lastMessageAt: string;
+  closedAt: string | null;
 };
 
 export function formatTicketId(number: number) {
@@ -289,8 +290,8 @@ export async function listTickets(
     skip: meta.skip,
     take: meta.take,
     orderBy: [
-      { listOrder: "asc" },
       { lastMessageAt: "desc" },
+      { listOrder: "asc" },
       { createdAt: "desc" },
     ],
     include: {
@@ -318,6 +319,7 @@ export async function listTickets(
       assigneeName: ticket.assignee?.name ?? null,
       createdAt: ticket.createdAt.toISOString(),
       lastMessageAt: ticket.lastMessageAt.toISOString(),
+      closedAt: ticket.closedAt?.toISOString() ?? null,
     })),
   };
 }

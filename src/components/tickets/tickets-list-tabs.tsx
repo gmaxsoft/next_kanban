@@ -41,9 +41,10 @@ export function TicketsListTabs({
           <TicketsDataTable
             data={currentRows}
             isAdmin={isAdmin}
-            tableId="tickets-current"
+            tableId="tickets-current-v2"
             title="Bieżące tickety"
             description={ticketsCountLabel(currentRows.length)}
+            listVariant="current"
           />
         </Card>
       </TabsContent>
@@ -53,13 +54,14 @@ export function TicketsListTabs({
           <TicketsDataTable
             data={archiveRows}
             isAdmin={isAdmin}
-            tableId="tickets-archive"
+            tableId="tickets-archive-v2"
             title="Archiwalne tickety"
             description={
               archiveRows.length === 0
                 ? "Brak zgłoszeń rozwiązanych lub zamkniętych."
                 : `${ticketsCountLabel(archiveRows.length)} · statusy Rozwiązane i Zamknięte`
             }
+            listVariant="archive"
           />
         </Card>
       </TabsContent>

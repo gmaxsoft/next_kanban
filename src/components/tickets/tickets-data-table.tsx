@@ -58,12 +58,16 @@ export type TicketsTableRow = {
   assigneeName: string;
   teamName: string;
   createdAt: string;
+  lastMessageAt: string;
+  closedAt: string | null;
   searchText: string;
 };
 
+export type TicketsListVariant = "current" | "archive";
+
 const columnHelper = legacyCreateColumnHelper<TicketsTableRow>();
 
-function formatArrival(value: string) {
+function formatTicketDate(value: string) {
   return new Date(value).toLocaleString("pl-PL", {
     dateStyle: "short",
     timeStyle: "short",
@@ -76,15 +80,21 @@ export function TicketsDataTable({
   description,
   tableId = "tickets",
   title = "Lista ticketów",
+  listVariant = "current",
 }: {
   data: TicketsTableRow[];
   isAdmin: boolean;
   description: string;
   tableId?: string;
   title?: string;
+  listVariant?: TicketsListVariant;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(data);
+  const defaultSorting =
+    listVariant === "archive"
+      ? [{ id: "closedAt", desc: true }]
+      : [{ id: "lastMessageAt", desc: true }];
   const {
     sorting,
     setSorting,
@@ -94,7 +104,7 @@ export function TicketsDataTable({
     setGlobalFilter,
     pagination,
     setPagination,
-  } = useDataTableState(tableId);
+  } = useDataTableState(tableId, { sorting: defaultSorting });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [mergeOpen, setMergeOpen] = useState(false);
   const [primaryTicketId, setPrimaryTicketId] = useState("");
@@ -267,18 +277,44 @@ export function TicketsDataTable({
             filterPlaceholder: "Wszystkie statusy",
           },
         }),
-        columnHelper.accessor("createdAt", {
-          header: ({ column }) => (
-            <DataTableColumnHeader column={column} title="Data przybycia" />
-          ),
-          cell: ({ getValue }) => (
-            <span className="text-muted-foreground">
-              {formatArrival(getValue())}
-            </span>
-          ),
-          enableColumnFilter: false,
-          enableGlobalFilter: false,
-        }),
+        listVariant === "archive"
+          ? columnHelper.accessor(
+              (row) => row.closedAt ?? row.lastMessageAt,
+              {
+                id: "closedAt",
+                header: ({ column }) => (
+                  <DataTableColumnHeader
+                    column={column}
+                    title="Data zamknięcia"
+                  />
+                ),
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground">
+                    {formatTicketDate(getValue())}
+                  </span>
+                ),
+                enableColumnFilter: false,
+                enableGlobalFilter: false,
+                sortingFn: "datetime",
+              },
+            )
+          : columnHelper.accessor("lastMessageAt", {
+              id: "lastMessageAt",
+              header: ({ column }) => (
+                <DataTableColumnHeader
+                  column={column}
+                  title="Ostatnia aktywność"
+                />
+              ),
+              cell: ({ getValue }) => (
+                <span className="text-muted-foreground">
+                  {formatTicketDate(getValue())}
+                </span>
+              ),
+              enableColumnFilter: false,
+              enableGlobalFilter: false,
+              sortingFn: "datetime",
+            }),
         // Kept for possible restore; hidden via initialState.columnVisibility.
         columnHelper.display({
           id: "actions",
@@ -304,7 +340,7 @@ export function TicketsDataTable({
           enableGlobalFilter: false,
         }),
       ] as LegacyColumnDef<TicketsTableRow>[],
-    [isAdmin],
+    [isAdmin, listVariant],
   );
 
   const table = useLegacyTable({
