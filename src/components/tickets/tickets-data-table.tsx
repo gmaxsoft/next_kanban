@@ -295,7 +295,15 @@ export function TicketsDataTable({
                 ),
                 enableColumnFilter: false,
                 enableGlobalFilter: false,
-                sortingFn: "datetime",
+                sortFn: (a, b) => {
+                  const aVal = new Date(
+                    a.original.closedAt ?? a.original.lastMessageAt,
+                  ).getTime();
+                  const bVal = new Date(
+                    b.original.closedAt ?? b.original.lastMessageAt,
+                  ).getTime();
+                  return aVal - bVal;
+                },
               },
             )
           : columnHelper.accessor("lastMessageAt", {
@@ -313,7 +321,11 @@ export function TicketsDataTable({
               ),
               enableColumnFilter: false,
               enableGlobalFilter: false,
-              sortingFn: "datetime",
+              sortFn: (a, b) => {
+                const aVal = new Date(a.original.lastMessageAt).getTime();
+                const bVal = new Date(b.original.lastMessageAt).getTime();
+                return aVal - bVal;
+              },
             }),
         // Kept for possible restore; hidden via initialState.columnVisibility.
         columnHelper.display({

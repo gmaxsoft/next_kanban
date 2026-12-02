@@ -1230,6 +1230,7 @@ export async function mergeTickets(input: {
     select: {
       id: true,
       number: true,
+      status: true,
       teamId: true,
       taskId: true,
       mergedIntoId: true,
